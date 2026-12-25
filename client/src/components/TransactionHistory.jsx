@@ -14,6 +14,15 @@ function TransactionHistory({ onTransactionChanged }) {
   const [message, setMessage] = useState("");
   const [editingId, setEditingId] = useState(null);
 
+  const [filters, setFilters] = useState({
+    type: "",
+    category: "",
+    startDate: "",
+    endDate: "",
+  });
+
+  const [appliedFilters, setAppliedFilters] = useState({});
+
   const [form, setForm] = useState({
     title: "",
     amount: "",
@@ -23,9 +32,9 @@ function TransactionHistory({ onTransactionChanged }) {
     description: "",
   });
 
-  const loadTransactions = async () => {
+  const loadTransactions = async (activeFilters = appliedFilters) => {
     try {
-      const data = await getTransactions();
+      const data = await getTransactions(activeFilters);
 
       if (data.success) {
         setTransactions(data.transactions || []);
@@ -52,12 +61,51 @@ function TransactionHistory({ onTransactionChanged }) {
   useEffect(() => {
     const loadData = async () => {
       setLoading(true);
-      await Promise.all([loadTransactions(), loadCategories()]);
+      await Promise.all([loadTransactions({}), loadCategories()]);
       setLoading(false);
     };
 
     loadData();
   }, []);
+
+  const handleFilterChange = (event) => {
+    const { name, value } = event.target;
+
+    setFilters((previous) => ({
+      ...previous,
+      [name]: value,
+    }));
+  };
+
+  const handleApplyFilters = async () => {
+    setLoading(true);
+    setMessage("");
+
+    const activeFilters = { ...filters };
+    setAppliedFilters(activeFilters);
+
+    await loadTransactions(activeFilters);
+
+    setLoading(false);
+  };
+
+  const handleClearFilters = async () => {
+    const emptyFilters = {
+      type: "",
+      category: "",
+      startDate: "",
+      endDate: "",
+    };
+
+    setFilters(emptyFilters);
+    setAppliedFilters({});
+    setMessage("");
+    setLoading(true);
+
+    await loadTransactions({});
+
+    setLoading(false);
+  };
 
   const startEdit = (item) => {
     setEditingId(item._id);
@@ -99,7 +147,7 @@ function TransactionHistory({ onTransactionChanged }) {
       if (data.success) {
         setMessage("Transaction updated successfully!");
         setEditingId(null);
-        await loadTransactions();
+        await loadTransactions(appliedFilters);
 
         if (onTransactionChanged) {
           onTransactionChanged();
@@ -159,6 +207,75 @@ function TransactionHistory({ onTransactionChanged }) {
           {message}
         </p>
       )}
+
+      {/* Transaction Filters */}
+      <div className="mt-5 rounded-lg bg-gray-50 p-4">
+        <h3 className="mb-3 font-semibold text-gray-800">
+          Filter Transactions
+        </h3>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <select
+            name="type"
+            value={filters.type}
+            onChange={handleFilterChange}
+            className="w-full rounded-lg border bg-white p-3"
+          >
+            <option value="">All Types</option>
+            <option value="income">Income</option>
+            <option value="expense">Expense</option>
+          </select>
+
+          <select
+            name="category"
+            value={filters.category}
+            onChange={handleFilterChange}
+            className="w-full rounded-lg border bg-white p-3"
+          >
+            <option value="">All Categories</option>
+            {categories.map((item) => (
+              <option key={item._id} value={item._id}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+
+          <input
+            type="date"
+            name="startDate"
+            value={filters.startDate}
+            onChange={handleFilterChange}
+            className="w-full rounded-lg border bg-white p-3"
+            aria-label="Start date"
+          />
+
+          <input
+            type="date"
+            name="endDate"
+            value={filters.endDate}
+            onChange={handleFilterChange}
+            min={filters.startDate || undefined}
+            className="w-full rounded-lg border bg-white p-3"
+            aria-label="End date"
+          />
+        </div>
+
+        <div className="mt-4 flex flex-wrap gap-3">
+          <button
+            onClick={handleApplyFilters}
+            className="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
+          >
+            Apply Filters
+          </button>
+
+          <button
+            onClick={handleClearFilters}
+            className="rounded-lg bg-gray-500 px-4 py-2 text-white hover:bg-gray-600"
+          >
+            Clear Filters
+          </button>
+        </div>
+      </div>
 
       {editingId && (
         <form
