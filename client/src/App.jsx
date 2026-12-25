@@ -10,6 +10,7 @@ import {
 import AddTransaction from "./components/AddTransaction";
 import CategoryManager from "./components/CategoryManager";
 import TransactionHistory from "./components/TransactionHistory";
+import FinanceCharts from "./components/FinanceCharts";
 
 function App() {
   const [page, setPage] = useState("home");
@@ -30,6 +31,9 @@ function App() {
     balance: 0,
     totalTransactions: 0,
   });
+
+  // Chart refresh state
+  const [chartRefreshKey, setChartRefreshKey] = useState(0);
 
   const [loggedInUser, setLoggedInUser] = useState(() => {
     const savedUser = localStorage.getItem("user");
@@ -80,6 +84,9 @@ function App() {
           balance: data.balance || 0,
           totalTransactions: data.totalTransactions || 0,
         });
+
+        // Refresh charts whenever dashboard data changes
+        setChartRefreshKey((previous) => previous + 1);
       } else {
         setMessage(data.message || "Unable to load dashboard data");
       }
@@ -358,7 +365,7 @@ function App() {
 
       {/* Dashboard Page */}
       {page === "dashboard" && (
-        <div className="bg-white rounded-xl shadow-lg p-8 w-full max-w-3xl">
+        <div className="bg-white rounded-xl shadow-lg p-8 w-full max-w-5xl">
 
           <h1 className="text-3xl font-bold text-emerald-600">
             Dashboard
@@ -423,11 +430,16 @@ function App() {
 
           </div>
 
+          {/* Financial Charts */}
+          <FinanceCharts refreshKey={chartRefreshKey} />
+
           {/* Add Transaction Form */}
           <div className="mt-8">
             <AddTransaction onTransactionAdded={loadDashboard} />
           </div>
+
           <CategoryManager />
+
           <TransactionHistory onTransactionChanged={loadDashboard} />
 
           {/* Logout Button */}
